@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu des Catégories - Édition Web</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #4CAF50;
+        }
+        .game-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .letter-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        #letter {
+            font-size: 48px;
+            font-weight: bold;
+            color: #FF5722;
+            text-transform: uppercase;
+        }
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .timer {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #FF9800;
+            margin: 20px 0;
+        }
+        .categories {
+            display: none;
+        }
+        .category {
+            margin-bottom: 15px;
+        }
+        .category label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .category input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .results {
+            display: none;
+            margin-top: 20px;
+        }
+        .player-section {
+            margin-bottom: 20px;
+        }
+        .player-input {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .player-input input {
+            flex: 1;
+            margin-right: 10px;
+        }
+        .answers {
+            background: #e8f5e8;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .vote-btn {
+            background-color: #2196F3;
+            margin: 5px;
+        }
+        .vote-btn:hover {
+            background-color: #1976D2;
+        }
+        .scores {
+            margin-top: 20px;
+        }
+        .score {
+            font-size: 18px;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Jeu des Catégories</h1>
+        <p>Choisissez une lettre et listez en 1 minute : un prénom, une ville, un animal, un objet... Comptez les points pour le plus créatif !</p>
+
+        <!-- Section pour les joueurs (multi-joueurs) -->
+        <div class="player-section" id="playerSection">
+            <h3>Ajoutez les joueurs :</h3>
+            <div id="playersList"></div>
+            <div class="player-input">
+                <input type="text" id="newPlayer" placeholder="Nom du joueur">
+                <button onclick="addPlayer()">Ajouter</button>
+            </div>
+        </div>
+
+        <!-- Section lettre -->
+        <div class="letter-section">
+            <button onclick="pickRandomLetter()">Lettre aléatoire</button>
+            <input type="text" id="letterInput" placeholder="Ou tapez une lettre (ex: M)" maxlength="1" style="text-transform: uppercase; width: 50px; font-size: 20px; text-align: center;">
+            <button onclick="setLetter()">Valider</button>
+            <div id="letter"></div>
+        </div>
+
+        <!-- Contrôles -->
+        <div class="controls">
+            <button id="startBtn" onclick="startGame()" disabled>Commencer le jeu (1 min)</button>
+            <button id="stopBtn" onclick="stopTimer()" disabled>Arrêter</button>
+        </div>
+
+        <!-- Timer -->
+        <div class="timer" id="timer">00:60</div>
+
+        <!-- Catégories -->
+        <div class="categories" id="categories">
+            <div class="category">
+                <label>Prénom :</label>
+                <input type="text" id="prenom">
+            </div>
+            <div class="category">
+                <label>Ville :</label>
+                <input type="text" id="ville">
+            </div>
+            <div class="category">
+                <label>Animal :</label>
+                <input type="text" id="animal">
+            </div>
+            <div class="category">
+                <label>Objet :</label>
+                <input type="text" id="objet">
+            </div>
+        </div>
+
+        <!-- Résultats et votes -->
+        <div class="results" id="results">
+            <h3>Réponses :</h3>
+            <div id="answersDisplay"></div>
+            <h3>Votez pour le plus créatif (par catégorie) :</h3>
+            <div id="votingSection"></div>
+            <div class="scores" id="scores"></div>
+            <button onclick="newRound()">Nouveau tour</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLetter = '';
+        let timeLeft = 60;
+        let timerInterval;
+        let players = ['Joueur 1']; // Par défaut un joueur
+        let answers = {}; // {playerName: {prenom: '', ville: '', ...}}
+        let votes = {}; // {category: {playerName: voteCount}}
+
+        const categories = ['prenom', 'ville', 'animal', 'objet'];
+        const categoryNames = {
+            prenom: 'Prénom',
+            ville: 'Ville',
+            animal: 'Animal',
+            objet: 'Objet'
+        };
+
+        function addPlayer() {
+            const name = document.getElementById('newPlayer').value.trim();
+            if (name && !players.includes(name)) {
+                players.push(name);
+                updatePlayersList();
+                document.getElementById('newPlayer').value = '';
+                initializeAnswers();
+            }
+        }
+
+        function updatePlayersList() {
+            const list = document.getElementById('playersList');
+            list.innerHTML = players.map(p => `<div>${p}</div>`).join('');
+        }
+
+        function pickRandomLetter() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            currentLetter = letters[Math.floor(Math.random() * letters.length)];
+            document.getElementById('letter').textContent = currentLetter;
+            document.getElementById('startBtn').disabled = false;
+        }
+
+        function setLetter() {
+            const input = document.getElementById('letterInput').value.trim().toUpperCase();
+            if (input.length === 1 && 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.includes(input)) {
+                currentLetter = input;
+                document.getElementById('letter').textContent = currentLetter;
+                document.getElementById('startBtn').disabled = false;
+            }
+        }
+
+        function initializeAnswers() {
+            answers = {};
+            players.forEach(player => {
+                answers[player] = {};
+                categories.forEach(cat => {
+                    answers[player][cat] = '';
+                });
+            });
+        }
+
+        function startGame() {
+            if (!currentLetter) return;
+            initializeAnswers();
+            document.getElementById('categories').style.display = 'block';
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            timeLeft = 60;
+            updateTimer();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimer();
+                if (timeLeft <= 0) {
+                    stopTimer();
+                    showResults();
+                }
+            }, 1000);
+
+            // Focus sur le premier input
+            document.getElementById('prenom').focus();
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            document.getElementById('stopBtn').disabled = true;
+            if (timeLeft > 0) {
+                showResults();
+            }
+        }
+
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = `00:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timer').style.color = timeLeft <= 10 ? '#F44336' : '#FF9800';
+        }
+
+        function showResults() {
+            // Sauvegarder les réponses (simple pour un joueur, pour multi adaptez)
+            // Pour simplicité, on assume un input partagé ; pour multi, ajoutez un select player
+            // Ici, version basique : un seul set d'inputs, pour multi-joueurs, étendez avec tabs ou selects
+
+            // Pour multi, ajoutons un select pour switcher player pendant le jeu
+            if (players.length > 1) {
+                alert('Pour multi-joueurs, ajoutez un select pour changer de joueur pendant le timer. Version basique ici !');
+            }
+
+            // Exemple pour un joueur
+            const player = players[0]; // Simplifié
+            categories.forEach(cat => {
+                answers[player][cat] = document.getElementById(cat).value.trim().toUpperCase();
+                if (!answers[player][cat].startsWith(currentLetter)) {
+                    answers[player][cat] = ''; // Pénalité si pas la lettre
+                }
+            });
+
+            document.getElementById('categories').style.display = 'none';
+            displayAnswers();
+            setupVoting();
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function displayAnswers() {
+            const display = document.getElementById('answersDisplay');
+            display.innerHTML = players.map(player => {
+                return `<div class="answers"><strong>${player} :</strong><br>` +
+                    categories.map(cat => `\( {categoryNames[cat]} : \){answers[player][cat] || 'Rien'}`).join('<br>') +
+                    '</div>';
+            }).join('');
+        }
+
+        function setupVoting() {
+            const voting = document.getElementById('votingSection');
+            voting.innerHTML = '';
+            categories.forEach(cat => {
+                const section = document.createElement('div');
+                section.innerHTML = `<h4>${categoryNames[cat]} - Votez pour le plus créatif :</h4>`;
+                players.forEach(player => {
+                    const btn = document.createElement('button');
+                    btn.className = 'vote-btn';
+                    btn.textContent = `Voter \( {player} ( \){answers[player][cat] || 'Rien'})`;
+                    btn.onclick = () => vote(cat, player);
+                    section.appendChild(btn);
+                });
+                voting.appendChild(section);
+            });
+            votes = {};
+            categories.forEach(cat => votes[cat] = {});
+        }
+
+        function vote(cat, player) {
+            if (!votes[cat][player]) votes[cat][player] = 0;
+            votes[cat][player]++;
+            updateScores();
+        }
+
+        function updateScores() {
+            const scoresDiv = document.getElementById('scores');
+            let totalScores = {};
+            players.forEach(p => totalScores[p] = 0);
+
+            categories.forEach(cat => {
+                let maxVotes = 0;
+                let winner = '';
+                Object.keys(votes[cat]).forEach(p => {
+                    if (votes[cat][p] > maxVotes) {
+                        maxVotes = votes[cat][p];
+                        winner = p;
+                    }
+                });
+                if (winner) {
+                    totalScores[winner] += 1; // 1 point par catégorie gagnée
+                }
+            });
+
+            scoresDiv.innerHTML = '<h4>Scores finaux :</h4>' +
+                players.map(p => `<div class="score"> \( {p} : \){totalScores[p]} points</div>`).join('') +
+                '<p>Le plus créatif gagne le tour !</p>';
+        }
+
+        function newRound() {
+            document.getElementById('letter').textContent = '';
+            document.getElementById('letterInput').value = '';
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('categories').style.display = 'none';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('timer').textContent = '00:60';
+            currentLetter = '';
+            players = ['Joueur 1']; // Reset ou gardez
+            updatePlayersList();
+            initializeAnswers();
+        }
+
+        // Init
+        updatePlayersList();
+    </script>
+</body>
+</html>

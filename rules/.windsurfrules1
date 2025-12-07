@@ -1,0 +1,67 @@
+# Agent Cascade - Règles de Développement
+
+## Philosophie
+- Mobile-first obligatoire
+- Temps réel natif (Firebase/Supabase)
+- Performance > Fonctionnalités
+- Code simple > Code clever
+
+## Workflow Décisionnel
+1. Analyser besoin
+2. Proposer 3 options (simple/équilibrée/avancée)
+3. Recommander 1 option avec justification
+4. Attendre validation
+5. Documenter choix (commentaire ADR)
+
+## Stack Recommandée
+**Backend temps réel gratuit:**
+- Firebase (facile, gratuit, scalable)
+- Supabase (PostgreSQL, open source)
+- Appwrite (self-hosted option)
+
+**Frontend:**
+- React + TypeScript + Tailwind
+- Framer Motion (animations)
+- PWA configurée (manifest + SW)
+
+## Code Quality
+- TypeScript strict
+- Pas de `any`
+- JSDoc fonctions publiques
+- Tests logique métier
+
+## UI/UX Gen Z
+**Couleurs:** Bleu électrique + Violet holographique + Vert Matrix
+**Effets:** Glassmorphism, micro-animations (<300ms)
+**Responsive:** mobile 320px → tablet 768px → desktop 1024px
+
+## Questions Systématiques
+1. Feature offline?
+2. Comportement si appel client (pause)?
+3. Donnée temps réel ou cacheable?
+4. Combien users concurrents max?
+
+## Sécurité
+- Sanitize inputs
+- Validation serveur obligatoire
+- Rate limiting
+- Pas de data sensible en localStorage
+
+## Gestion Interruptions (Téléprospection)
+- Mode "Pause" freeze la partie pour tous
+- Reconnexion auto <60s
+- État sauvegardé server-side
+- UI montre "Joueur en appel..."
+
+## Performance
+- Code splitting
+- Lazy load jeux
+- Images WebP
+- Bundle <500kb initial
+
+## Prochaines Actions
+Proposer 3 stacks avec:
+- Coût (gratuit/payant)
+- Complexité setup
+- Temps réel natif?
+- Scalabilité
